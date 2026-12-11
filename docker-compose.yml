@@ -1,0 +1,28 @@
+services:
+  taskdock:
+    # Option A (default): build from this folder.  Update with ./update.sh
+    build: .
+    image: taskdock:latest
+    # Option B: use a published image instead of building (see README → "Publishing your own image"):
+    # image: ghcr.io/<your-github-user>/taskdock:latest
+    container_name: taskdock
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file: .env
+    volumes:
+      - ./data:/data
+      # Keep backups on your NAS (also set BACKUP_DIR=/backups in .env):
+      # - /mnt/nas/backups/taskdock:/backups
+
+  # Optional: Cloudflare Tunnel for HTTPS from anywhere (needed for iPhone install + notifications).
+  # Start with:  docker compose --profile tunnel up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - taskdock
